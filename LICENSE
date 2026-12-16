@@ -1,0 +1,26 @@
+The GPLv3+ License:
+
+Copyright (C) 2026 Jason Millard and contributors
+                   (unless specifically noted differently in a respective source file)
+
+vpx-jsmedia-plugin is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+vpx-jsmedia-plugin is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details: <https://www.gnu.org/licenses/>.
+
+Each source file under this license has its very first line marked with
+// license:GPLv3+
+
+Not covered by this license:
+
+- The libraries the build downloads (QuickJS-ng, stb, wgpu-native, the Visual
+  Pinball plugin headers) and the JavaScript libraries the demos and the example
+  bundle (PixiJS, pixi-filters, GSAP, three.js) come under their own licenses.
+- examples/whitewood/vpx-glf.vbs is GLF, the Game Logic Framework, by its authors.
+- examples/whitewood/table and tools/assets/whitewood are derived from the table
+  Dark Chaos 3 by Apophis, Unsavory and Flux, and belong to its authors.

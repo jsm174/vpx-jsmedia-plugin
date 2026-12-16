@@ -1,0 +1,9 @@
+build/
+external/
+third-party/include/*
+!third-party/include/.gitkeep
+js/node_modules/
+out/
+examples/*/media-controller/
+examples/*/cache/
+.DS_Store

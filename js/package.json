@@ -1,0 +1,12 @@
+{
+  "name": "vpx-jsmedia-content",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "gsap": "3.15.1",
+    "pixi-filters": "6.1.5",
+    "pixi.js": "8.23.0",
+    "three": "0.187.0"
+  }
+}
