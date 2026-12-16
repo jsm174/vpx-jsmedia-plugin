@@ -1,0 +1,47 @@
+#config_version=6
+
+mode:
+  start_events: ball_started
+  stop_events: ball_will_end, tilt
+  priority: 100
+
+event_player:
+  s_spinner_active: spinner_counted
+  spinner_counted{current_player.spins>=25}: spinner_jackpot
+
+variable_player:
+  mode_base_started:
+    spins:
+      action: set
+      int: 0
+  s_spinner_active:
+    score: 100
+    spins: 1
+  s_left_sling_active:
+    score: 10
+  s_right_sling_active:
+    score: 10
+  spinner_jackpot:
+    score: 5000
+    spins:
+      action: set
+      int: 0
+
+slide_player:
+  mode_base_started: game
+  spinner_jackpot:
+    jackpot:
+      expire: 3s
+  s_left_sling_active:
+    sling:
+      expire: 1s
+  s_right_sling_active:
+    sling:
+      expire: 1s
+
+sound_player:
+  mode_base_started: start
+  s_spinner_active: spinner
+  s_left_sling_active: sling
+  s_right_sling_active: sling
+  spinner_jackpot: jackpot

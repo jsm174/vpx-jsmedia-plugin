@@ -7,3 +7,5 @@ out/
 examples/*/media-controller/
 examples/*/cache/
 .DS_Store
+examples/*/cached-functions.vbs
+examples/*/*_glf.ini

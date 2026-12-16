@@ -1,0 +1,8 @@
+{
+  "$type": "image",
+  "import_path": "Pincab_Backbox.webp",
+  "width": 2048,
+  "height": 4096,
+  "alpha_test": 200.0,
+  "opaque": false
+}

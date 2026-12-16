@@ -1,0 +1,13 @@
+{
+  "$type": "collection",
+  "parts": [
+    "s_plunger",
+    "s_left_inlane",
+    "s_right_inlane",
+    "s_left_outlane",
+    "s_right_outlane"
+  ],
+  "fire_events": false,
+  "stop_single_events": false,
+  "group_elements": false
+}

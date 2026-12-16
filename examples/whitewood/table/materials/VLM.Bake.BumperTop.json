@@ -1,0 +1,20 @@
+{
+  "$type": "material",
+  "type": 0,
+  "wrap_lighting": 1.0,
+  "roughness": 1.0,
+  "glossy_image_lerp": 1.0,
+  "thickness": 1.0,
+  "edge": 1.0,
+  "edge_alpha": 1.0,
+  "opacity": 1.0,
+  "base_color": 8355711,
+  "glossy_color": 16777215,
+  "clearcoat_color": 16777215,
+  "refraction_tint": 15658734,
+  "is_opacity_active": true,
+  "elasticity": 0.0,
+  "elasticity_falloff": 0.0,
+  "friction": 0.0,
+  "scatter_angle": 0.0
+}

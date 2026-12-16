@@ -1,0 +1,10 @@
+{
+  "$type": "manifest",
+  "file_format": "vpinball-pack",
+  "file_version": 1,
+  "name": "Whitewood",
+  "author": "apophis, unsavory, flux",
+  "version": "3.0",
+  "description": "A first homebrew machine stripped back from Dark Chaos 3: two flippers, two slingshots and a spinner, rules in GLF, screens and sound from JS Media",
+  "save_date": "Wed Dec 16 23:03:49 2026"
+}

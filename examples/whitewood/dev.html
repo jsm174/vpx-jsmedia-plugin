@@ -1,0 +1,179 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Whitewood media controller</title>
+<style>
+   body { margin: 0; padding: 16px; background: #15161a; color: #d8d8dc; font: 13px -apple-system, Segoe UI, Helvetica, Arial, sans-serif; }
+   #panel { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+   button { background: #2a2c34; color: #fff; border: 1px solid #44475a; border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+   button:hover { background: #363946; }
+   #score { margin-left: 8px; color: #9aa0b4; }
+   #screens { display: flex; gap: 12px; align-items: flex-start; }
+   figure { margin: 0; }
+   figcaption { color: #9aa0b4; margin-bottom: 4px; }
+   canvas { display: block; height: 58vh !important; width: auto !important; border: 1px solid #33353f; }
+   #log { margin-top: 12px; height: 160px; overflow: auto; background: #0e0f12; padding: 8px; color: #8fa0c0; white-space: pre-wrap; }
+   #mpf { margin-left: auto; color: #9aa0b4; }
+   body.kiosk { padding: 0; background: #000; overflow: hidden; }
+   body.kiosk #panel, body.kiosk #log, body.kiosk figcaption, body.kiosk figure:not(.shown) { display: none; }
+   body.kiosk canvas { width: 100vw !important; height: 100vh !important; object-fit: contain; border: 0; }
+</style>
+</head>
+<body>
+<div id="panel">
+   <button data-key="start">Start</button>
+   <button data-key="spinner">Spinner</button>
+   <button data-key="spin10">Spinner x10</button>
+   <button data-key="sling">Slingshot</button>
+   <button data-key="drain">Drain</button>
+   <span id="score"></span>
+   <span id="mpf">MPF: not connected</span>
+</div>
+<div id="screens"></div>
+<pre id="log"></pre>
+<script>
+(() => {
+   const screens = [{ name: 'DefaultDisplay', width: 1280, height: 720 }, { name: 'mini', width: 480, height: 800 }];
+   const params = new URLSearchParams(location.search);
+   const kiosk = params.has('kiosk') ? params.get('kiosk') || screens[0].name : null;
+   const answers = !kiosk || kiosk === screens[0].name;
+   const log = (line) => {
+      const el = document.getElementById('log');
+      el.textContent += line + '\n';
+      el.scrollTop = el.scrollHeight;
+   };
+   for (const level of ['error', 'warn']) {
+      const original = console[level];
+      console[level] = (...args) => {
+         original(...args);
+         log(level + ': ' + args.map((a) => (a instanceof Error ? a.stack ?? a.message : String(a))).join(' '));
+      };
+   }
+   window.addEventListener('error', (e) => log('error: ' + (e.error?.stack ?? e.message)));
+   window.addEventListener('unhandledrejection', (e) => log('error: ' + (e.reason?.stack ?? e.reason)));
+   const host = new EventTarget();
+   window.jsrt = Object.assign(host, {
+      screens,
+      setScreen(canvas, name = '') {
+         const screen = name || screens[0].name;
+         let figure = document.getElementById('screen-' + screen);
+         if (!figure) {
+            figure = document.createElement('figure');
+            figure.id = 'screen-' + screen;
+            const caption = document.createElement('figcaption');
+            const info = screens.find((s) => s.name === screen);
+            caption.textContent = screen + (info ? ` (${info.width}x${info.height})` : '');
+            figure.append(caption);
+            const list = document.getElementById('screens');
+            const order = screens.findIndex((s) => s.name === screen);
+            const after = [...list.children].find((f) => screens.findIndex((s) => 'screen-' + s.name === f.id) > order);
+            list.insertBefore(figure, after ?? null);
+         }
+         if (screen === kiosk) figure.classList.add('shown');
+         figure.append(canvas);
+      },
+      postMessage(message) {
+         log('from media controller: ' + message);
+         if (answers && String(message).startsWith('bcp:')) fetch('/bcp', { method: 'POST', body: String(message).slice(4) }).catch(() => {});
+      },
+      now: () => performance.now(),
+   });
+
+   const contexts = [];
+   const Base = window.AudioContext;
+   window.AudioContext = class extends Base {
+      constructor(...args) {
+         super(...args);
+         contexts.push(this);
+      }
+   };
+   document.addEventListener('pointerdown', () => contexts.forEach((c) => c.resume()));
+
+   const send = (line) => {
+      log('from table: ' + line);
+      host.dispatchEvent(new MessageEvent('message', { data: 'bcp:' + line }));
+   };
+   const slide = (name, expire) => send(`trigger?json={"name": "slides_play", "settings": {"${name}": {"action": "play", "expire": ${expire}}}}`);
+   const sound = (name) => send(`trigger?json={"name": "sounds_play", "settings": {"${name}": {"action": "play"}}}`);
+   let inGame = false, score = 0, spins = 0, ball = 1;
+   const variable = (name, value) => send(`player_variable?name=${name}&player_num=int:1&value=int:${value}`);
+   const showScore = () => {
+      variable('score', score);
+      document.getElementById('score').textContent = inGame ? `ball ${ball}, score ${score.toLocaleString('en-US')}, spins ${spins}` : '';
+   };
+   const startBall = () => {
+      spins = 0;
+      send(`ball_start?player_num=int:1&ball=int:${ball}`);
+      variable('spins', 0);
+      showScore();
+      slide('game', 0);
+   };
+   const keys = {
+      start() {
+         if (inGame) return;
+         inGame = true;
+         score = 0;
+         ball = 1;
+         send('player_added?player_num=int:1');
+         startBall();
+         sound('start');
+      },
+      spinner() {
+         if (!inGame) return;
+         score += 100;
+         spins += 1;
+         sound('spinner');
+         if (spins === 25) {
+            score += 5000;
+            spins = 0;
+            slide('jackpot', 3);
+            sound('jackpot');
+         }
+         variable('spins', spins);
+         showScore();
+      },
+      spin10() {
+         for (let i = 0; i < 10; i++) setTimeout(keys.spinner, i * 60);
+      },
+      sling() {
+         if (!inGame) return;
+         score += 10;
+         showScore();
+         slide('sling', 1);
+         sound('sling');
+      },
+      drain() {
+         if (!inGame) return;
+         if (ball < 3) {
+            ball += 1;
+            return startBall();
+         }
+         inGame = false;
+         slide('attract', 0);
+         sound('music');
+         document.getElementById('score').textContent = '';
+      },
+   };
+   document.querySelectorAll('[data-key]').forEach((b) => b.addEventListener('click', () => keys[b.dataset.key]()));
+
+   if (kiosk) document.body.classList.add('kiosk');
+   window.addEventListener('load', () => {
+      if (kiosk || params.has('mpf')) return;
+      send('hello?version=1.1&controller_name=Dev%20page');
+      slide('attract', 0);
+      sound('music');
+   });
+
+   const bridge = new EventSource('/bcp');
+   bridge.addEventListener('bcp', (e) => {
+      log('from MPF: ' + e.data);
+      host.dispatchEvent(new MessageEvent('message', { data: 'bcp:' + e.data }));
+   });
+   bridge.addEventListener('status', (e) => { document.getElementById('mpf').textContent = 'MPF: ' + (e.data === 'connected' ? 'connected' : 'not connected'); });
+   bridge.addEventListener('reload', () => location.reload());
+})();
+</script>
+<script src="app.js"></script>
+</body>
+</html>
