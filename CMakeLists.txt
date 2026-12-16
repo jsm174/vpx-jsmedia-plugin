@@ -159,3 +159,36 @@ if(PLATFORM STREQUAL "ios" OR PLATFORM STREQUAL "ios-simulator")
 			DEPENDS JSMediaDemo)
 	endif()
 endif()
+
+set(JSMEDIA_PLUGIN_SOURCES
+	plugin/Audio.cpp
+	plugin/Controller.cpp
+	plugin/Displays.cpp
+	plugin/JSMediaPlugin.cpp
+	plugin/MediaBridge.cpp)
+if(JSRT_DESKTOP)
+	add_library(JSMediaPlugin MODULE ${JSMEDIA_PLUGIN_SOURCES})
+	set_target_properties(JSMediaPlugin PROPERTIES PREFIX "" OUTPUT_NAME "plugin-jsmedia")
+	if(APPLE)
+		set_target_properties(JSMediaPlugin PROPERTIES SUFFIX ".dylib")
+	endif()
+	target_link_libraries(JSMediaPlugin PRIVATE ${JSRT_STATIC_RUNTIME})
+else()
+	add_library(JSMediaPlugin STATIC ${JSMEDIA_PLUGIN_SOURCES})
+endif()
+target_include_directories(JSMediaPlugin PRIVATE "${CMAKE_SOURCE_DIR}/plugin" "${CMAKE_SOURCE_DIR}/third-party/include")
+target_link_libraries(JSMediaPlugin PRIVATE jsrt)
+set(JSMEDIA_STAGE_DIR "${CMAKE_BINARY_DIR}/jsmedia")
+if(JSRT_DESKTOP)
+	add_custom_command(TARGET JSMediaPlugin POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -E make_directory "${JSMEDIA_STAGE_DIR}"
+		COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:JSMediaPlugin>" "${CMAKE_SOURCE_DIR}/plugin/plugin.cfg" "${JSMEDIA_STAGE_DIR}/")
+elseif(APPLE)
+	add_custom_command(TARGET JSMediaPlugin POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -E make_directory "${JSMEDIA_STAGE_DIR}"
+		COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:JSMediaPlugin>" "${CMAKE_BINARY_DIR}/libjsrt_full.a" "${JSMEDIA_STAGE_DIR}/")
+else()
+	add_custom_command(TARGET JSMediaPlugin POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -E make_directory "${JSMEDIA_STAGE_DIR}"
+		COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:JSMediaPlugin>" "$<TARGET_FILE:jsrt>" "${WGPU_DIR}/lib/libwgpu_native.a" "${JSMEDIA_STAGE_DIR}/")
+endif()
